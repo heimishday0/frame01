@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>족자 만들기</title>
+<meta name="claude:search" content="족자(걸개 그림 표구)를 직접 설계해 보는 웹 도구입니다. 화심(작품지) 크기, 천두·지두·격수·변·명조의 크기, 경연과 금미의 있음/없음, 각 부분의 CMYK 색상과 축 재질을 고르면 완성된 족자와 부분 이름이 바로 그려지고 전체 규격이 계산됩니다. 표구 맞춤 주문 시뮬레이터 같은 도구입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E3E7E7;--panel:#F7F8F8;--text:#1D2A30;--dim:#5E6D73;--line:#C9D1D2;--wall:#CFD6D5;--accent:#2E4A68;--accent-text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12191D;--panel:#1D272D;--text:#E6EBEB;--dim:#98A7AD;--line:#33424A;--wall:#232F35;--accent:#9DB7D3;--accent-text:#12191D;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12191D;--panel:#1D272D;--text:#E6EBEB;--dim:#98A7AD;--line:#33424A;--wall:#232F35;--accent:#9DB7D3;--accent-text:#12191D;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Noto Sans KR",system-ui,sans-serif}
+h1,h2{font-family:"Gowun Batang",serif;font-weight:700;margin:0}
+header{padding:20px 24px 4px}
+h1{font-size:28px}
+header p{margin:2px 0 0;color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:16px 24px 28px;max-width:1240px;margin:0 auto}
+.stage{background:var(--wall);border-radius:6px;height:min(86vh,900px);min-height:460px;display:flex;align-items:center;justify-content:center;padding:8px;position:sticky;top:8px}
+.stage svg{width:100%;height:100%}
+.panel{background:var(--panel);border-radius:6px;padding:18px 20px;border:1px solid var(--line);align-self:start}
+.panel h2{font-size:17px;margin:20px 0 8px}
+.panel h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:96px 1fr 92px;gap:10px;align-items:center;margin:6px 0}
+.row[hidden]{display:none}
+.nw{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--dim)}
+.nw input{width:100%;min-width:0;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:3px;text-align:right}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{border:2px solid var(--line);background:none;padding:0;border-radius:50%;width:38px;height:38px;cursor:pointer}
+.sw button i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid var(--panel)}
+.sw button[aria-pressed=true]{border-color:var(--accent)}
+.sw button:focus-visible,.btn:focus-visible,input:focus-visible,#fld:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.name{font-size:13px;color:var(--dim);margin:6px 0 0}
+.btn{font:inherit;border:1px solid var(--accent);background:none;color:var(--text);padding:8px 14px;border-radius:4px;cursor:pointer}
+.btn.main{background:var(--accent);color:var(--accent-text)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tabs,.tog{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs .btn,.tog .btn{padding:6px 12px}
+.tabs .btn[aria-pressed=true],.tog .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
+dt{color:var(--dim)}dd{margin:0;text-align:right}
+#note{min-height:1.5em;font-size:13px;color:var(--dim);margin:8px 0 0}
+#fld{position:relative;width:100%;height:170px;border-radius:4px;cursor:crosshair;touch-action:none;border:1px solid var(--line)}
+#hd{position:absolute;width:14px;height:14px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none}
+#hue{margin-top:12px;width:100%;-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#hue::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #000}
+#hue::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #000}
+#nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.nf{display:flex;flex-direction:column;font-size:12px;color:var(--dim)}
+.nf input{width:100%;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:3px}
+.hx{grid-column:span 2}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:12px}.stage{height:66vh;min-height:380px;position:static}header{padding:16px 16px 0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>족자 만들기</h1>
+  <p>각 부분의 크기와 색을 정하면 족자가 바로 만들어집니다.</p>
+</header>
+<main>
+  <div class="stage"><svg id="svg" role="img" aria-label="완성된 족자 미리보기"></svg></div>
+  <section class="panel" aria-label="족자 설정">
+    <h2>화심(서화지) 크기</h2>
+    <div id="g1"></div>
+    <div class="btns">
+      <label class="btn" for="file" tabindex="0" id="up">내 그림 올리기</label>
+      <input id="file" type="file" accept="image/*" hidden>
+      <button class="btn" id="reset" type="button" hidden>기본 그림으로</button>
+    </div>
+    <h2>천두 · 격수 · 변 · 지두 · 명조 크기</h2>
+    <div id="g2"></div>
+    <h2>경연 (4)</h2>
+    <div class="tog" data-k="pg" data-on="있음" data-off="없음"></div>
+    <div id="g3"></div>
+    <h2>금미 (7)</h2>
+    <div class="tog" data-k="gm" data-on="있음" data-off="없음"></div>
+    <div id="g4"></div>
+    <h2>부분 이름</h2>
+    <div class="tog" data-k="lb" data-on="표시" data-off="숨김"></div>
+    <h2>색상 (CMYK)</h2>
+    <div class="tabs" id="tabs" aria-label="색을 바꿀 부분"></div>
+    <div class="sw" id="pre" aria-label="기본 색상"></div>
+    <div class="pk"><div id="fld" tabindex="0" role="slider" aria-label="채도와 명도 (방향키로 조절)"><i id="hd"></i></div><input id="hue" type="range" min="0" max="360" aria-label="색상"></div>
+    <div id="nums"></div>
+    <p class="name" id="cmv"></p>
+    <h2>축(축목) · 축두 · 천간 재질</h2>
+    <div class="sw" id="rol"></div><p class="name" id="nrol"></p>
+    <h2>주문 내용</h2>
+    <dl id="sum"></dl>
+    <p id="note" role="status"></p>
+    <div class="btns"><button class="btn main" id="copy" type="button">주문 내용 복사</button></div>
+  </section>
+</main>
+<script>
+const FAB=[["쪽빛","#2E4A68"],["먹색","#2A2A2D"],["자주","#6B2D45"],["황토","#B8863B"],["청자","#8FAE9E"],["명주","#E8DFC8"]];
+const ROL=[["흑단","#2A1D17"],["오동","#A9795A"],["상아","#E9E2CF"]];
+const SL={w:["작품지 폭",15,100,1,"g1"],h:["작품지 높이",20,200,1,"g1"],
+top:["천두 높이",10,60,1,"g2"],gt:["위 격수 높이",3,20,.5,"g2"],gb:["아래 격수 높이",3,20,.5,"g2"],side:["변 폭",3,20,.5,"g2"],bot:["지두 높이",8,50,1,"g2"],gaw:["명조 폭",.5,3,.5,"g2"],
+pw:["경연 폭",1,8,.5,"g3"],pin:["경연 간격",1,30,.5,"g3"],gmh:["금미 높이",.5,3,.5,"g4"]};
+const h2c=h=>{const r=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255),k=1-Math.max(...r);return k>=1?[0,0,0,100]:[...r.map(v=>Math.round((1-v-k)/(1-k)*100)),Math.round(k*100)];};
+const c2h=c=>{const [C,M,Y,K]=c.map(v=>v/100);return "#"+[C,M,Y].map(v=>Math.round(255*(1-v)*(1-K)).toString(16).padStart(2,"0")).join("");};
+const ct=c=>`C${c[0]} M${c[1]} Y${c[2]} K${c[3]}`;
+const S={w:34,h:84,top:30,gt:8,gb:8,side:7,bot:22,gaw:1.5,pw:4,pin:6,gmh:1.2,pg:true,gm:true,lb:true,
+fab:h2c(FAB[5][1]),sid:h2c(FAB[0][1]),pg_c:h2c(FAB[0][1]),gm_c:h2c(FAB[3][1]),gaw_c:h2c(FAB[1][1]),rol:0,img:null,ratio:null};
+const $=id=>document.getElementById(id);
+const f=n=>Math.round(n*10)/10;
+Object.entries(SL).forEach(([k,[lab,mn,mx,st,g]])=>{
+  $(g).insertAdjacentHTML("beforeend",`<div class="row"><label for="s_${k}">${lab}</label><input id="s_${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${S[k]}"><span class="nw"><input id="n_${k}" type="number" min="0" step="any" aria-label="${lab} (cm)"><small>cm</small></span></div>`);
+  $("n_"+k).addEventListener("input",e=>{
+    if(e.target.value==="")return;
+    const v=Math.round(+e.target.value*100)/100;
+    if(!isFinite(v)||v<0)return;
+    S[k]=v;
+    if(k==="w"&&S.ratio)S.h=Math.round(S.w*S.ratio*10)/10;
+    draw();
+  });
+  $("n_"+k).addEventListener("blur",()=>{$("n_"+k).value=S[k];});
+  $("s_"+k).addEventListener("input",()=>{
+    S[k]=+$("s_"+k).value;
+    if(k==="w"&&S.ratio){S.h=Math.min(200,Math.max(20,Math.round(S.w*S.ratio)));$("s_h").value=S.h;}
+    draw();
+  });
+});
+document.querySelectorAll(".tog").forEach(el=>{
+  el.innerHTML=`<button class="btn" type="button" data-v="1">${el.dataset.on}</button><button class="btn" type="button" data-v="0">${el.dataset.off}</button>`;
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[el.dataset.k]=b.dataset.v==="1";draw();};
+});
+function art(x,y,w,h){
+  if(S.img)return `<image href="${S.img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+  <rect width="100" height="100" fill="#EDE6D2"/><circle cx="68" cy="22" r="9" fill="#C8473B" opacity=".85"/>
+  <path d="M-5 70 L22 38 L38 56 L58 30 L82 58 L105 44 V105 H-5Z" fill="#4C5A5A" opacity=".55"/>
+  <path d="M-5 82 L18 62 L40 78 L66 56 L105 80 V105 H-5Z" fill="#2B3638" opacity=".8"/>
+  <path d="M10 94 Q14 78 12 66 M12 74 l8 -4 M12 70 l-7 -3" stroke="#1F2A2B" stroke-width="1.4" fill="none"/></svg>`;
+}
+function labels(P){
+  const L=P.filter(Boolean).sort((a,b)=>a[2]-b[2]);let prev=-99,out="";
+  L.forEach(([t,x,y,lx])=>{const ly=Math.max(y,prev+3.8);prev=ly;
+    out+=`<circle cx="${x}" cy="${y}" r=".5" fill="var(--dim)"/><polyline points="${x},${y} ${lx-1.5},${ly} ${lx},${ly}" stroke="var(--dim)" stroke-width=".18" fill="none"/><text x="${lx+.8}" y="${ly+1}">${t}</text>`;});
+  return `<g style="fill:var(--dim);font-size:2.8px;font-family:'Noto Sans KR',sans-serif">${out}</g>`;
+}
+function draw(){
+  const {w,h,top,gt,gb,side,bot,gaw,pw,pin}=S,gm=S.gm?S.gmh:0;
+  const Wt=w+2*side+2*gaw,mid=gt+gm+h+gm+gb,Ht=top+mid+bot,PX=12,Y0=20,BD=1.4;
+  const X=PX,Y=Y0+BD,ix=X+gaw,iw=Wt-2*gaw,ax=ix+side,my=Y+top,ay=my+gt+gm;
+  const vw=Wt+2*PX+(S.lb?26:0),vh=Y0+BD+Ht+14;
+  const fc=c2h(S.fab),sc=c2h(S.sid),pc=c2h(S.pg_c),mc=c2h(S.gm_c),gc=c2h(S.gaw_c),rc=ROL[S.rol][1];
+  const ax1=X+.3*Wt,ax2=X+.7*Wt,rx=X+Wt+7;
+  $("svg").setAttribute("viewBox",`0 0 ${vw} ${vh}`);
+  $("svg").innerHTML=`
+  <defs>
+    <filter id="sh" x="-10%" y="-5%" width="125%" height="115%"><feDropShadow dx="1.2" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity=".35"/></filter>
+    <pattern id="wv" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 0.5H1" stroke="#000" stroke-opacity=".07" stroke-width=".18"/></pattern>
+  </defs>
+  <path d="M${ax1} ${Y0} L${X+Wt/2} 3 L${ax2} ${Y0}" stroke="#7A5A3C" stroke-width=".5" fill="none"/>
+  <g filter="url(#sh)"><rect x="${X}" y="${Y}" width="${Wt}" height="${Ht}" fill="${gc}"/></g>
+  <rect x="${ix}" y="${Y}" width="${iw}" height="${top}" fill="${fc}"/>
+  <rect x="${ix}" y="${my+mid}" width="${iw}" height="${bot}" fill="${fc}"/>
+  <rect x="${ix}" y="${my}" width="${iw}" height="${mid}" fill="${sc}"/>
+  ${S.pg?`<rect x="${ix+pin}" y="${Y}" width="${pw}" height="${top}" fill="${pc}"/><rect x="${ix+iw-pin-pw}" y="${Y}" width="${pw}" height="${top}" fill="${pc}"/>`:""}
+  ${S.gm?`<rect x="${ax}" y="${ay-gm}" width="${w}" height="${gm}" fill="${mc}"/><rect x="${ax}" y="${ay+h}" width="${w}" height="${gm}" fill="${mc}"/>`:""}
+  <rect x="${X}" y="${Y}" width="${Wt}" height="${Ht}" fill="url(#wv)"/>
+  <g stroke="#000" stroke-opacity=".25" stroke-width=".25" fill="none">
+    <rect x="${X}" y="${Y}" width="${Wt}" height="${Ht}"/>
+    <line x1="${ix}" y1="${Y}" x2="${ix}" y2="${Y+Ht}"/><line x1="${ix+iw}" y1="${Y}" x2="${ix+iw}" y2="${Y+Ht}"/>
+    <line x1="${ix}" y1="${my}" x2="${ix+iw}" y2="${my}"/><line x1="${ix}" y1="${my+mid}" x2="${ix+iw}" y2="${my+mid}"/>
+    <rect x="${ax}" y="${ay-gm}" width="${w}" height="${h+2*gm}"/>
+  </g>
+  ${art(ax,ay,w,h)}
+  <rect x="${ax}" y="${ay}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".3"/>
+  <rect x="${X-.8}" y="${Y0}" width="${Wt+1.6}" height="${BD}" rx=".7" fill="${rc}"/>
+  <circle cx="${ax1}" cy="${Y0}" r=".8" fill="${rc}" stroke="#7A5A3C" stroke-width=".25"/><circle cx="${ax2}" cy="${Y0}" r=".8" fill="${rc}" stroke="#7A5A3C" stroke-width=".25"/>
+  <rect x="${X-3}" y="${Y+Ht-1.7}" width="${Wt+6}" height="3.4" rx="1.7" fill="${rc}"/>
+  <rect x="${X-5}" y="${Y+Ht-2.3}" width="2.4" height="4.6" rx="1.2" fill="${rc}"/>
+  <rect x="${X+Wt+2.6}" y="${Y+Ht-2.3}" width="2.4" height="4.6" rx="1.2" fill="${rc}"/>
+  <g style="fill:var(--dim);font-size:3.2px;font-family:'Noto Sans KR',sans-serif">
+    <text x="${X+Wt/2}" y="${Y+Ht+9}" text-anchor="middle">폭 ${f(Wt)}cm</text>
+    <text transform="translate(${X-8} ${Y+Ht/2}) rotate(-90)" text-anchor="middle">높이 ${f(Ht)}cm</text>
+  </g>
+  ${S.lb?labels([["1 승띠(끈)",X+Wt/2,3,rx],["2 동바",ax2,Y0,rx],["3 천간",X+Wt,Y0+BD/2,rx],
+    S.pg&&["4 경연",ix+iw-pin-pw/2,Y+top*.35,rx],["5 천두",ix+iw-1,Y+top*.75,rx],["6 격수",ix+iw-1,my+gt/2,rx],
+    S.gm&&["7 금미",ax+w-1,ay-gm/2,rx],["8 변",ix+iw-side/2,ay+h*.3,rx],["9 화심(서화지)",ax+w-3,ay+h*.6,rx],
+    ["10 지두",ix+iw-1,my+mid+bot/2,rx],["11 축(축목)",X+Wt,Y+Ht,rx],["12 축두",X+Wt+3.8,Y+Ht+2.3,rx],["13 명조",X+Wt-gaw/2,Y+Ht*.5,rx]]):""}`;
+  Object.keys(SL).forEach(k=>{const n=$("n_"+k),s=$("s_"+k);if(+s.max<S[k])s.max=S[k];s.value=S[k];if(document.activeElement!==n)n.value=S[k];});
+  $("g3").hidden=!S.pg;$("g4").hidden=!S.gm;
+  document.querySelectorAll(".tog").forEach(el=>[...el.children].forEach(b=>b.setAttribute("aria-pressed",(b.dataset.v==="1")===!!S[el.dataset.k])));
+  const rows=[["족자 크기",`${f(Wt)} × ${f(Ht)}cm`],["화심(서화지)",`${w} × ${h}cm`],["천두 · 지두 높이",`${top} · ${bot}cm`],
+    ["격수 위 · 아래",`${gt} · ${gb}cm`],["변 폭",`${side}cm`],["명조 폭",`${gaw}cm`],
+    ["경연(4)",S.pg?`있음 (폭 ${pw} · 간격 ${pin}cm)`:"없음"],["금미(7)",S.gm?`있음 (높이 ${S.gmh}cm)`:"없음"],
+    ["천두·지두 색",ct(S.fab)],["격수·변 색",ct(S.sid)],...(S.pg?[["경연 색",ct(S.pg_c)]]:[]),...(S.gm?[["금미 색",ct(S.gm_c)]]:[]),["명조 색",ct(S.gaw_c)],["축 재질",ROL[S.rol][0]]];
+  $("sum").innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("");
+  $("nrol").textContent=ROL[S.rol][0];
+  [...$("rol").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===S.rol));
+  [...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===cur));
+  syncPk();
+  $("cmv").textContent=TG.find(t=>t[0]===cur)[1]+" · "+ct(S[cur])+" (화면 색은 근사값이에요)";
+}
+function swatches(id,list,key){
+  const el=$(id);
+  el.innerHTML=list.map((o,i)=>`<button type="button" aria-label="${o[0]}" title="${o[0]}" data-i="${i}"><i style="background:${o[1]}"></i></button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=+b.dataset.i;draw();};
+}
+swatches("rol",ROL,"rol");
+const TG=[["fab","천두·지두"],["sid","격수·변"],["pg_c","경연"],["gm_c","금미"],["gaw_c","명조"]];let cur="fab";
+$("tabs").innerHTML=TG.map(([k,l])=>`<button type="button" class="btn" data-k="${k}">${l}</button>`).join("");
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=b.dataset.k;loadCur();draw();};
+$("pre").innerHTML=FAB.map((o,i)=>`<button type="button" aria-label="${o[0]}" title="${o[0]}" data-i="${i}"><i style="background:${o[1]}"></i></button>`).join("");
+$("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;S[cur]=h2c(FAB[+b.dataset.i][1]);loadCur();draw();};
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const rgb2hex=r=>"#"+r.map(x=>x.toString(16).padStart(2,"0")).join("");
+const rgb2hsv=([r,g,b],h0)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);let h=h0||0;if(d>0){h=mx===r?((g-b)/d%6):mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360;}return{h:Math.round(h)%360,s:Math.round(mx?d/mx*100:0),v:Math.round(mx*100)};};
+const hsv2rgb=({h,s,v})=>{s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1));};return[f(5),f(3),f(1)].map(x=>Math.round(x*255));};
+let P=rgb2hsv(hex2rgb(c2h(S.fab)));
+function loadCur(){P=rgb2hsv(hex2rgb(c2h(S[cur])),P.h);}
+function setP(p){P=p;S[cur]=h2c(rgb2hex(hsv2rgb(P)));draw();}
+function syncPk(){
+  const rgb=hsv2rgb(P),c=S[cur];
+  $("fld").style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${P.h},100%,50%))`;
+  $("hd").style.left=P.s+"%";$("hd").style.top=(100-P.v)+"%";$("hue").value=P.h;
+  const V={H:P.h,S:P.s,B:P.v,R:rgb[0],G:rgb[1],Bl:rgb[2],C:c[0],M:c[1],Y:c[2],K:c[3],hex:rgb2hex(rgb).toUpperCase()};
+  Object.entries(V).forEach(([k,v])=>{const el=$("f_"+k);if(el&&document.activeElement!==el)el.value=v;});
+}
+const F=[["H","H °",0,360],["S","S %",0,100],["B","B %",0,100],null,["R","R",0,255],["G","G",0,255],["Bl","B",0,255],null,["C","C %",0,100],["M","M %",0,100],["Y","Y %",0,100],["K","K %",0,100]];
+$("nums").innerHTML=F.map(q=>q?`<label class="nf">${q[1]}<input id="f_${q[0]}" type="number" min="${q[2]}" max="${q[3]}"></label>`:"<span></span>").join("")+`<label class="nf hx">HEX<input id="f_hex" type="text" maxlength="7"></label>`;
+const IDX={R:0,G:1,Bl:2,C:0,M:1,Y:2,K:3},HK={H:"h",S:"s",B:"v"};
+F.forEach(q=>{if(!q)return;const [id,,mn,mx]=q;$("f_"+id).addEventListener("input",e=>{if(e.target.value==="")return;const v=Math.min(mx,Math.max(mn,Math.round(+e.target.value)));
+  if(id in HK)setP({...P,[HK[id]]:v});
+  else if(id==="R"||id==="G"||id==="Bl"){const rgb=hsv2rgb(P);rgb[IDX[id]]=v;setP(rgb2hsv(rgb,P.h));}
+  else{S[cur]=S[cur].slice();S[cur][IDX[id]]=v;P=rgb2hsv(hex2rgb(c2h(S[cur])),P.h);draw();}
+});});
+$("f_hex").addEventListener("input",e=>{const m=/^#?([0-9a-f]{6})$/i.exec(e.target.value.trim());if(m)setP(rgb2hsv(hex2rgb("#"+m[1]),P.h));});
+$("hue").addEventListener("input",e=>setP({...P,h:+e.target.value}));
+const pk=e=>{const r=$("fld").getBoundingClientRect();setP({h:P.h,s:Math.round(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*100),v:Math.round((1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)))*100)});};
+$("fld").addEventListener("pointerdown",e=>{$("fld").setPointerCapture(e.pointerId);pk(e);});
+$("fld").addEventListener("pointermove",e=>{if(e.buttons)pk(e);});
+$("fld").addEventListener("keydown",e=>{const d=e.shiftKey?10:1,m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key];if(!m)return;e.preventDefault();setP({h:P.h,s:Math.min(100,Math.max(0,P.s+m[0])),v:Math.min(100,Math.max(0,P.v+m[1]))});});
+$("file").addEventListener("change",e=>{
+  const fl=e.target.files[0];if(!fl)return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+    S.img=r.result;S.ratio=im.naturalHeight/im.naturalWidth;
+    S.h=Math.min(200,Math.max(20,Math.round(S.w*S.ratio)));$("s_h").value=S.h;
+    $("reset").hidden=false;
+    $("note").textContent="그림 비율에 맞춰 화심 높이를 조정했어요. 폭을 바꾸면 높이도 비율대로 따라갑니다.";
+    draw();};im.src=r.result;};
+  r.readAsDataURL(fl);
+});
+$("up").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click();}});
+$("reset").onclick=()=>{S.img=null;S.ratio=null;$("reset").hidden=true;$("note").textContent="";draw();};
+$("copy").onclick=()=>{
+  const c=[...$("sum").children];let t="[족자 주문 내용]\n";
+  for(let i=0;i<c.length;i+=2)t+=c[i].textContent+": "+c[i+1].textContent+"\n";
+  try{navigator.clipboard.writeText(t).then(()=>{$("note").textContent="주문 내용을 복사했어요.";},()=>{$("note").textContent="복사하지 못했어요. 위 내용을 직접 선택해 주세요.";});}
+  catch(e){$("note").textContent="복사하지 못했어요. 위 내용을 직접 선택해 주세요.";}
+};
+draw();
+</script>
+</body>
+</html>
